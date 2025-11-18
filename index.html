@@ -1,0 +1,1681 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Fraud Transaction Dashboard — AI/ML</title>
+
+  <!-- Tailwind + Chart.js + JSZip + Lucide -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.258.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+    :root{
+      --bg-1: #0b1020;
+      --bg-2: #0f1724;
+      --glass: rgba(255,255,255,0.03);
+      --accent-blue: #06b6d4;
+      --accent-purple: #7c3aed;
+      --neon-green: #34d399;
+    }
+    html,body{height:100%;font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;}
+    body{
+      /* Enhanced background for full visibility across all views - MATCHES IMAGE */
+      background:
+        radial-gradient(900px 600px at 10% 10%, rgba(124,58,237,0.18), rgba(3,7,18,0) 30%),
+        radial-gradient(1000px 700px at 90% 90%, rgba(6,182,212,0.18), rgba(3,7,18,0) 30%),
+        linear-gradient(120deg,var(--bg-2) 0%, var(--bg-1) 100%);
+      color:#e6eef8;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      margin:0;
+      min-height:100vh;
+      display: flex; /* Ensure body takes full height and flexes content */
+      flex-direction: column;
+    }
+    .glass{
+      /* GLASS CARD EFFECT */
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,0.04);
+      backdrop-filter: blur(8px);
+      padding:18px;
+    }
+    .main-wrapper {
+        position: relative;
+        flex-grow: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        width: 100%;
+    }
+    /* Style the Hero Container to match the card look */
+    .hero-container {
+        position: relative;
+        max-width: 1000px;
+        width: 90%;
+        min-height: 500px;
+        padding: 40px;
+        border-radius: 18px;
+        background-color: rgba(15, 23, 36, 0.4); /* Darker interior base */
+        backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+    }
+    /* Logo in Top Left Corner (outside main content) - ADJUSTED FOR IMAGE MATCH */
+    .logo-container-abs {
+        position: absolute;
+        top: 30px;
+        left: 30px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .menu-button-abs {
+        position: absolute;
+        top: 30px;
+        left: 30px;
+    }
+    .logo-icon-bg {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: linear-gradient(90deg, #0ea5a9, #6d28d9);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    /* Logo adjustments to match the image's specific look */
+    .logo-icon-shield {
+        width: 28px;
+        height: 28px;
+        stroke: #fff;
+        fill: none;
+        stroke-width: 1.5;
+    }
+    .menu-icon-round {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background-color: rgba(255, 255, 255, 0.05); /* Semi-transparent background */
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 0.2s;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+
+
+    .btn-action {
+        width: 180px; /* Uniform width for centered look */
+        height: 90px;
+        padding: 10px;
+        border-radius: 12px;
+        font-weight: 600;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        transition: transform 0.2s, box-shadow 0.2s;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+    .btn-upload {
+        background-color: var(--accent-blue);
+        color: var(--bg-1);
+        border: 2px solid var(--accent-blue);
+    }
+    .btn-realtime {
+        background-color: #4f46e5;
+        color: #fff;
+        border: 2px solid #4f46e5;
+    }
+    .btn-peak {
+        background-color: #9333ea;
+        color: #fff;
+        border: 2px solid #9333ea;
+    }
+    .btn-action:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 15px rgba(0,0,0,0.4);
+    }
+    
+    table th, table td{border-bottom:1px solid rgba(255,255,255,0.03)}
+    .small-muted{color:#9aa6b2;font-size:13px}
+    
+    /* FIX: Custom CSS for ML Results Layout to match screenshot */
+    .ml-metric-row {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 4px;
+        padding: 2px 0;
+        font-size: 14px;
+    }
+    .ml-metric-label {
+        font-weight: 400;
+        color: #9aa6b2;
+    }
+    .ml-metric-value {
+        font-weight: 600;
+        color: #e6eef8;
+    }
+    /* FIX 2: Ensure ML cards wrap correctly and use space efficiently */
+    #mlCards {
+        /* FIX: Adjusted minmax to ensure 360px per card with wrapping */
+        display: grid !important; 
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); 
+        gap: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HERO / ENTRY (FULL SCREEN MATCH) -->
+  <div id="hero" class="main-wrapper">
+    <div class="hero-container">
+
+        <!-- LOGO (TOP LEFT) -->
+        <div class="logo-container-abs" style="left: 30px; top: 30px; gap: 0;">
+            <!-- Shield/Brain Icon -->
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" class="text-white">
+                <!-- Outer shield structure (simulated metallic/blue glow) -->
+                <path d="M12 2l7 4v5c0 5-3.5 9.7-7 11-3.5-1.3-7-6-7-11V6l7-4z" stroke="#0ea5e9" stroke-width="1.5" fill="rgba(6, 182, 212, 0.1)"/>
+                <!-- Inner circuit/brain pattern (simulated) -->
+                <circle cx="12" cy="11" r="3" fill="#7c3aed" opacity="0.8"/>
+                <line x1="8" y1="8" x2="12" y2="11" stroke="#a78bfa" stroke-width="1" opacity="0.6"/>
+                <line x1="16" y1="8" x2="12" y2="11" stroke="#a78bfa" stroke-width="1" opacity="0.6"/>
+                <line x1="12" y1="14" x2="12" y2="19" stroke="#a78bfa" stroke-width="1" opacity="0.6"/>
+            </svg>
+        </div>
+
+        <!-- 3-LINE MENU BUTTON (LEFT-CENTERED) -->
+        <button class="menu-button-abs menu-icon-round" style="left: 30px; top: 120px;" onclick="goTo('upload')">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-white">
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+        </button>
+
+        
+        <!-- Main Centered Text -->
+        <div class="text-center mb-12 mt-12">
+            <div style="font-size:16px;color:#9fb0c6">WELCOME TO</div>
+            <div style="font-size:48px;font-weight:800;letter-spacing:-1px;">
+                <span style="color:white;">FRAUD TRANSACTION </span>
+                <span style="color:var(--neon-green);">DASHBOARD</span>
+            </div>
+            <div style="font-size:18px;color:#9fb0c6;margin-top:4px;">AI/ML Powered Insights for Secure Transactions</div>
+        </div>
+
+        <!-- Centered Buttons (Horizontally Aligned) -->
+        <div style="display:flex;gap:36px;flex-wrap:wrap;justify-content:center;">
+            
+            <button class="btn-action btn-upload text-white" onclick="goTo('upload')">
+                <i data-lucide="cloud-upload" class="w-6 h-6 mb-1"></i>
+                UPLOAD DATA
+            </button>
+
+            <button class="btn-action btn-realtime text-white" onclick="goTo('realtime')">
+                <i data-lucide="lock" class="w-6 h-6 mb-1"></i>
+                REAL-TIME MONITORING
+            </button>
+
+            <button class="btn-action btn-peak text-white" onclick="goTo('peak')">
+                <i data-lucide="bar-chart-3" class="w-6 h-6 mb-1"></i>
+                PEAK FRAUD ANALYZER
+            </button>
+        </div>
+
+        <div class="small-muted" style="margin-top:60px;">Securing Tomorrow's Finances. Today</div>
+
+    </div>
+  </div>
+
+  <!-- MAIN SINGLE-PAGE AREA -->
+  <div id="app" style="max-width:1200px;margin:20px auto;padding:12px;display:none;">
+
+    <!-- Top nav -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+      <div style="display:flex;gap:12px;align-items:center">
+        <div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(90deg,#06b6d4,#7c3aed);display:flex;align-items:center;justify-content:center;">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 2l7 4v5c0 5-3.5 9.7-7 11-3.5-1.3-7-6-7-11V6l7-4z" fill="rgba(255,255,255,0.12)"/></svg>
+        </div>
+        <div>
+          <div style="font-weight:700">FraudGuard AI</div>
+          <div class="small-muted">Upload • ML • Peak</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;align-items:center">
+        <button class="btn-ghost" onclick="showSection('hero')">Home</button> <!-- NEW HOME BUTTON -->
+        <button class="btn-ghost" onclick="showSection('upload')">Upload</button>
+        <button class="btn-ghost" onclick="showSection('overview')">Overview</button>
+        <button class="btn-ghost" onclick="showSection('ml')">ML Results</button>
+        <button class="btn-ghost" onclick="showSection('rulebased')">Rule-based</button>
+        <button class="btn-ghost" onclick="showSection('combined')">Combined</button>
+        <button class="btn-ghost" onclick="showSection('peak')">Peak</button>
+        <button class="btn-ghost" onclick="clearAll()">Reset</button>
+      </div>
+    </div>
+
+    <!-- UPLOAD / INPUT -->
+    <div id="section-upload" class="glass" style="margin-bottom:18px;padding:18px;">
+      <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center">
+        <div style="flex:1;min-width:320px;">
+          <h3 style="font-size:18px;font-weight:700;margin-bottom:8px">1. Small Data (CSV/ZIP Upload)</h3>
+          <div id="dropzone" style="border:2px dashed rgba(255,255,255,0.06);padding:26px;border-radius:12px;text-align:center;cursor:pointer"
+               ondragover="event.preventDefault()" onclick="document.getElementById('fileinput').click()"
+               ondrop="(e=>{e.preventDefault();handleFileDrop(e);})(event)">
+            <div style="opacity:0.8">Drag & drop **small** CSV or ZIP file (max 30MB) or click to browse</div>
+            <div class="small-muted" style="margin-top:8px">CSV columns recommended: transaction_id, amount, customer_id, timestamp, distance, merchant_risk_score, platform, is_fraud</div>
+            <input id="fileinput" type="file" accept=".csv,.zip" style="display:none" onchange="handleFileBrowse(event)">
+          </div>
+
+          <div style="margin-top:10px;display:flex;gap:10px;">
+            <button class="btn-primary" onclick="document.getElementById('fileinput').click()">Choose File</button>
+            <button class="btn-ghost" onclick="simulateSample(); runAnalysis()">Simulate Sample Data</button>
+          </div>
+          
+          <h3 style="font-size:18px;font-weight:700;margin-top:20px;margin-bottom:8px">2. Large Data (Database Load)</h3>
+           <div class="glass" style="padding:16px; border:1px solid rgba(124,58,237,0.2)">
+              <div class="small-muted" style="margin-bottom:8px">Use this option for datasets over 30MB that require backend processing.</div>
+               <button class="btn-primary" style="background-color:var(--accent-purple); color:white; border:none;" onclick="loadFromDB()">Load **Large** Data from MongoDB (Simulated)</button>
+           </div>
+           
+           <div id="uploadMsg" class="small-muted" style="margin-top:8px"></div>
+        </div>
+
+        <!-- Algorithm selection -->
+        <div style="width:360px;min-width:280px;">
+          <h3 style="font-size:18px;font-weight:700;margin-bottom:8px">Choose Analysis Mode</h3>
+
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <label class="glass" style="display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer">
+              <input type="checkbox" value="rf" checked onchange="syncAlgoSelection()" class="algo-check">
+              <div><strong>Random Forest</strong><div class="small-muted">Ensemble tree-based classifier</div></div>
+            </label>
+
+            <label class="glass" style="display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer">
+              <input type="checkbox" value="lr" checked class="algo-check" onchange="syncAlgoSelection()">
+              <div><strong>Logistic Regression</strong><div class="small-muted">Linear probability model</div></div>
+            </label>
+
+            <label class="glass" style="display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer">
+              <input type="checkbox" value="if" class="algo-check" onchange="syncAlgoSelection()">
+              <div><strong>Isolation Forest</strong><div class="small-muted">Unsupervised anomaly detection</div></div>
+            </label>
+
+            <label class="glass" style="display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer">
+              <input type="checkbox" value="svm" class="algo-check" onchange="syncAlgoSelection()">
+              <div><strong>SVM</strong><div class="small-muted">Support vector classifier (simulated)</div></div>
+            </label>
+            
+            <div style="margin-top:10px;padding:10px;border-top:1px solid rgba(255,255,255,0.05)">
+              <label class="glass" style="display:flex;align-items:center;gap:12px;padding:12px;cursor:pointer">
+                  <input type="checkbox" value="rule" checked class="algo-check" onchange="syncAlgoSelection()">
+                  <div><strong>Rule-Based System</strong><div class="small-muted">Hard-coded business logic (always active)</div></div>
+              </label>
+            </div>
+
+
+            <div style="display:flex;gap:10px;margin-top:12px">
+              <button class="btn-primary" onclick="runAnalysis()">Run Analysis</button>
+              <button class="btn-ghost" onclick="previewLoaded()">Preview Data</button>
+            </div>
+
+            <div id="algoMsg" class="small-muted" style="margin-top:6px"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- REAL-TIME MONITORING -->
+    <div id="section-realtime" class="glass" style="margin-bottom:18px;display:none;padding:18px;">
+      <h3 style="font-size:20px;font-weight:700;margin-bottom:12px;color:var(--accent-blue);">⚡ Real-Time Transaction Check</h3>
+      <div style="max-width:600px;margin:0 auto;">
+        
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+          <!-- Left Column -->
+          <div>
+            <label class="small-muted">Transaction Amount ($)</label>
+            <input type="number" id="rt-amount" value="120.00" min="1" step="0.01" style="width:100%;padding:10px;border-radius:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1)">
+          </div>
+          <div>
+            <label class="small-muted">Customer Age</label>
+            <input type="number" id="rt-age" value="35" min="18" max="100" style="width:100%;padding:10px;border-radius:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1)">
+          </div>
+
+          <!-- Slider: Hour -->
+          <div style="grid-column:1/span 2;margin-top:10px">
+            <label class="small-muted">Hour of Transaction (0-23): <span id="rt-hour-value" style="font-weight:700;color:var(--neon-green)">14</span></label>
+            <input type="range" id="rt-hour" min="0" max="23" value="14" style="width:100%;height:4px;border-radius:5px;cursor:pointer;background:#4f46e5;">
+          </div>
+          
+          <!-- Slider: Distance -->
+          <div style="grid-column:1/span 2;margin-top:10px">
+            <label class="small-muted">Distance from Home (km): <span id="rt-distance-value" style="font-weight:700;color:var(--neon-green)">10.00</span></label>
+            <input type="range" id="rt-distance" min="0" max="300" value="10.00" step="0.1" style="width:100%;height:4px;border-radius:5px;cursor:pointer;background:#4f46e5;" oninput="document.getElementById('rt-distance-value').innerText = this.value">
+            <script>document.getElementById('rt-distance').oninput = function(){document.getElementById('rt-distance-value').innerText = this.value;}</script>
+          </div>
+
+          <!-- Dropdowns -->
+          <div>
+            <label class="small-muted">Foreign Transaction?</label>
+            <select id="rt-foreign" style="width:100%;padding:10px;border-radius:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1)">
+                <option value="0">No (0)</option>
+                <option value="1">Yes (1)</option>
+            </select>
+          </div>
+          <div>
+            <label class="small-muted">Card Present?</label>
+            <select id="rt-card" style="width:100%;padding:10px;border-radius:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1)">
+                <option value="1">Yes (1)</option>
+                <option value="0">No (0)</option>
+            </select>
+          </div>
+          
+        </div>
+
+        <button onclick="checkRealTimeFraud()" style="width:100%;padding:12px;margin-top:20px;font-weight:700;border-radius:10px;background:var(--accent-blue);color:var(--bg-1);transition:0.2s">
+            <i data-lucide="zap" style="width:18px;height:18px;display:inline-block;margin-right:8px;"></i> Predict Fraud
+        </button>
+
+        <!-- Prediction Result Panel -->
+        <div id="rt-output" style="margin-top:20px;padding:15px;border-radius:10px;display:none;">
+            <div id="rt-result-card"></div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- RESULTS: OVERVIEW -->
+    <div id="section-overview" class="glass" style="margin-bottom:18px;display:none;padding:18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h3 style="font-weight:700">Overview Metrics</h3>
+        <div class="small-muted">Summary of dataset and detection</div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:16px">
+        <div class="glass" style="padding:18px;text-align:center">
+          <div class="small-muted">Total Transactions</div>
+          <div style="font-size:28px;font-weight:800" id="metric-total">—</div>
+        </div>
+
+        <div class="glass" style="padding:18px;text-align:center">
+          <div class="small-muted">Fraudulent Transactions</div>
+          <div style="font-size:28px;font-weight:800;color:#fb7185" id="metric-fraud">—</div>
+        </div>
+
+        <div class="glass" style="padding:18px;text-align:center">
+          <div class="small-muted">Normal Transactions</div>
+          <div style="font-size:28px;font-weight:800;color:#34d399" id="metric-normal">—</div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:18px;margin-top:18px;align-items:flex-start">
+        <div style="flex:1" class="glass">
+          <h4 style="font-weight:700">Fraud vs Normal</h4>
+          <canvas id="pieFraud" height="200"></canvas>
+        </div>
+
+        <div style="flex:2" class="glass">
+          <h4 style="font-weight:700">Fraud Amount Distribution</h4>
+          <canvas id="histAmount" height="200"></canvas>
+        </div>
+      </div>
+      
+      <!-- NEW: FLAGGED TRANSACTIONS TABLE (Dataset's Ground Truth) -->
+      <div id="flaggedTransactions" style="margin-top:12px" class="glass">
+        <h4 style="font-weight:700; color:#fb7185;">Flagged Transactions (Dataset Ground Truth)</h4>
+        <div id="flaggedTable" style="max-height:250px;overflow:auto; margin-top: 8px;">
+          <!-- Table inserted by JS -->
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="glass">
+        <h4 style="font-weight:700">Preview (first 12 rows of dataset)</h4>
+        <div id="previewTable" style="max-height:220px;overflow:auto"></div>
+      </div>
+    </div>
+
+    <!-- RESULTS: ML CARDS -->
+    <div id="section-ml" class="glass" style="display:none;margin-bottom:18px;padding:18px;">
+      <h3 style="font-weight:700; color:var(--accent-blue)">Machine Learning Detection Results</h3>
+      <!-- Message if no data is loaded -->
+      <div id="ml_no_data" style="padding: 20px; text-align: center; display: none;">
+          <h4 style="font-weight: 600; color: #fbbf24;">No Analysis Data Available.</h4>
+          <p class="small-muted" style="margin-top: 5px;">Please load data first by simulating a sample or uploading a file.</p>
+          <button class="btn-primary" onclick="showSection('upload')">Go to Upload</button>
+      </div>
+      <div id="mlCards" style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px"></div>
+    </div>
+
+    <!-- RESULTS: RULE-BASED -->
+    <div id="section-rulebased" class="glass" style="margin-bottom:18px;padding:18px;">
+      <h3 style="font-weight:700; color:var(--neon-green)">Rule-Based Detection Analysis</h3>
+      <!-- Message if no data is loaded -->
+      <div id="rulebased_no_data" style="padding: 20px; text-align: center; display: none;">
+          <h4 style="font-weight: 600; color: #fbbf24;">No Analysis Data Available.</h4>
+          <p class="small-muted" style="margin-top: 5px;">Please load data first by simulating a sample or uploading a file.</p>
+          <button class="btn-primary" onclick="showSection('upload')">Go to Upload</button>
+      </div>
+      
+      <!-- Rule Metrics -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:16px">
+        <div class="glass" style="padding:18px;text-align:center">
+          <div class="small-muted">Rules Triggered</div>
+          <div style="font-size:28px;font-weight:800;color:#fbbf24" id="rules-triggered">—</div>
+        </div>
+
+        <div class="glass" style="padding:18px;text-align:center">
+          <div class="small-muted">Rule Precision (Simulated)</div>
+          <div style="font-size:28px;font-weight:800;color:#34d399" id="rules-precision">—</div>
+        </div>
+
+        <div class="glass" style="padding:18px;text-align:center">
+          <div class="small-muted">Rule Recall (Simulated)</div>
+          <div style="font-size:28px;font-weight:800;color:#fb7185" id="rules-recall">—</div>
+        </div>
+      </div>
+      
+      <!-- Rule Charts -->
+      <div style="display:flex;gap:18px;margin-top:18px;align-items:flex-start">
+        <div style="flex:1" class="glass">
+          <h4 style="font-weight:700">Rule Trigger Frequency</h4>
+          <canvas id="chart-rule-bar" height="200"></canvas>
+        </div>
+
+        <div style="flex:1" class="glass">
+          <h4 style="font-weight:700">Flagged by Platform</h4>
+          <canvas id="chart-rule-pie" height="200"></canvas>
+        </div>
+      </div>
+      
+
+      <!-- Rule Flagged Transactions Table -->
+      <div style="margin-top:18px" class="glass">
+        <h4 style="font-weight:700;">Rule-Based Flagged Transactions</h4>
+        <div id="ruleFlaggedTable" style="max-height:350px;overflow-y:auto; margin-top: 8px;">
+           <table class="min-w-full">
+              <thead>
+                  <tr>
+                      <th style="text-align:left; padding: 6px; font-size:12px;" class="small-muted">TRANSACTION ID</th>
+                      <th style="text-align:left; padding: 6px; font-size:12px;" class="small-muted">AMOUNT</th>
+                      <th style="text-align:left; padding: 6px; font-size:12px;" class="small-muted">DISTANCE (KM)</th>
+                      <th style="text-align:left; padding: 6px; font-size:12px;" class="small-muted">PLATFORM</th>
+                      <th style="text-align:left; padding: 6px; font-size:12px;" class="small-muted">TRIGGERED RULE</th>
+                      <th style="text-align:right; padding: 6px; font-size:12px;" class="small-muted">Prediction</th>
+                  </tr>
+              </thead>
+              <tbody id="ruleFlaggedBody">
+                  <!-- JS will insert rows here -->
+              </tbody>
+           </table>
+        </div>
+        <div style="margin-top: 8px;">
+            <button class="btn-ghost" onclick='alert("Downloading Rule-Based Flagged Transactions...");'>Download Rule-Based CSV</button>
+        </div>
+      </div>
+      
+    </div>
+    
+    <!-- RESULTS: COMBINED -->
+    <div id="section-combined" class="glass" style="display:none;margin-bottom:18px;padding:18px;">
+      <h3 style="font-weight:700; color:#fbbf24;">Combined ML & Rule-Based Detection Analysis</h3>
+      <!-- Message if no data is loaded -->
+      <div id="combined_no_data" style="padding: 20px; text-align: center; display: none;">
+          <h4 style="font-weight: 600; color: #fbbf24;">No Analysis Data Available.</h4>
+          <p class="small-muted" style="margin-top: 5px;">Please load data first by simulating a sample or uploading a file.</p>
+          <button class="btn-primary" onclick="showSection('upload')">Go to Upload</button>
+      </div>
+      
+      <!-- COMBINED CHARTS -->
+      <div style="display:flex;gap:18px;margin-top:18px;align-items:flex-start">
+        <div style="flex:1" class="glass">
+          <h4 style="font-weight:700">Flagging Overlap Distribution</h4>
+          <canvas id="chart-combined-pie" height="200"></canvas>
+        </div>
+
+        <div style="flex:1" class="glass">
+          <h4 style="font-weight:700">Flags Raised by Method</h4>
+          <canvas id="chart-combined-bar" height="200"></canvas>
+        </div>
+      </div>
+
+
+      <div style="margin-top:18px" class="glass">
+        <h4 style="font-weight:700;">Combined Fraud Detection Table</h4>
+        <div id="combinedTable" style="max-height:400px;overflow-y:auto; margin-top: 8px;">
+           <table class="min-w-full">
+              <thead>
+                  <tr>
+                      <th style="text-align:left; padding: 6px; font-size:12px;" class="small-muted">TRANSACTION ID</th>
+                      <th style="text-align:left; padding: 6px; font-size:12px;" class="small-muted">AMOUNT</th>
+                      <th style="text-align:left; padding: 6px; font-size:12px;" class="small-muted">PLATFORM</th>
+                      <th style="text-align:left; padding: 6px; font-size:12px;" class="small-muted">ML Prediction</th>
+                      <th style="text-align:left; padding: 6px; font-size:12px;" class="small-muted">Rule Prediction</th>
+                      <th style="text-align:right; padding: 6px; font-size:12px;" class="small-muted">Combined Status</th>
+                  </tr>
+              </thead>
+              <tbody id="combinedTableBody">
+                  <!-- JS will insert rows here -->
+              </tbody>
+           </table>
+        </div>
+        <div style="margin-top: 8px;">
+            <button class="btn-ghost" onclick='alert("Downloading Combined Flagged Transactions...");'>Download Combined CSV</button>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- RESULTS: PEAK -->
+    <div id="section-peak" class="glass" style="display:none;padding:18px;">
+      <h3 style="font-weight:700">Peak Fraud Analytics</h3>
+      <!-- Message if no data is loaded -->
+      <div id="peak_no_data" style="padding: 20px; text-align: center; display: none;">
+          <h4 style="font-weight: 600; color: #fbbf24;">No Analysis Data Available.</h4>
+          <p class="small-muted" style="margin-top: 5px;">Please load data first by simulating a sample or uploading a file.</p>
+          <button class="btn-primary" onclick="showSection('upload')">Go to Upload</button>
+      </div>
+
+
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-top:12px">
+        <div class="glass" style="padding:12px">
+          <h4 style="font-weight:700">Fraud by Location (top 5)</h4>
+          <canvas id="chart-location" height="180"></canvas>
+        </div>
+
+        <div class="glass" style="padding:12px">
+          <h4 style="font-weight:700">By Platform</h4>
+          <canvas id="chart-platform" height="180"></canvas>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="glass">
+        <h4 style="font-weight:700">Monthly Trend</h4>
+          <canvas id="chart-trend" height="160"></canvas>
+      </div>
+
+      <div style="margin-top:12px" class="glass">
+        <h4 style="font-weight:700">Highest Risk Segments</h4>
+        <div id="riskSegments" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <!-- FLAGGED / DOWNLOAD modal-like new window is done in JS (opens a new tab) -->
+
+    <div style="height:80px"></div>
+  </div>
+
+  <!-- small helper -->
+  <script>
+    // FIX: Changed lucide.replace() to lucide.createIcons() as required by the current CDN version.
+    setTimeout(lucide.createIcons, 0); 
+    
+    // App state
+    let DATASET = null;          // array of rows (objects)
+    let ALGORITHMS = ['rf','lr', 'rule']; // default selected
+    let ML_RESULTS = {};         // store generated results
+    let CHARTS = {};
+
+    // Utility: CSV parser (simple, robust for normal CSV)
+    function csvToArray(str, delimiter = ",") {
+      // handle \r\n and \n
+      const rows = str.replace(/\r/g,'').split('\n').filter(r=>r.trim().length>0);
+      if (!rows.length) return [];
+      const headers = rows[0].split(delimiter).map(h=>h.trim());
+      return rows.slice(1).map(r=>{
+        const vals = r.split(delimiter).map(v=>v.trim());
+        const obj = {};
+        headers.forEach((h,i)=> obj[h] = vals[i] ?? "");
+        return obj;
+      });
+    }
+
+    // File handling
+    async function handleFileBrowse(e){
+      const f = e.target.files[0];
+      if (!f) return;
+      await handleFileObject(f);
+    }
+    async function handleFileDrop(e){
+      const f = e.dataTransfer.files[0];
+      if (!f) return;
+      await handleFileObject(f);
+    }
+
+    async function handleFileObject(f){
+      const name = f.name.toLowerCase();
+      document.getElementById('uploadMsg').innerText = `Loading ${f.name}...`;
+      try{
+        if (name.endsWith('.zip')) {
+          const zip = new JSZip();
+          const loaded = await zip.loadAsync(await f.arrayBuffer());
+          const csvName = Object.keys(loaded.files).find(k => k.toLowerCase().endsWith('.csv'));
+          if (!csvName) { alert("ZIP doesn't contain a CSV"); document.getElementById('uploadMsg').innerText=''; return; }
+          const content = await loaded.files[csvName].async("string");
+          loadDatasetFromText(content);
+        } else if (name.endsWith('.csv')) {
+          const text = await f.text();
+          loadDatasetFromText(text);
+        } else {
+          alert("Please provide CSV or ZIP with a CSV.");
+        }
+      } catch(err){
+        console.error(err);
+        alert("File read failed: "+err.message);
+      } finally {
+        document.getElementById('uploadMsg').innerText = '';
+      }
+    }
+
+    function loadDatasetFromText(text){
+      try{
+        const arr = csvToArray(text);
+        if (!arr.length) { alert("Parsed CSV is empty"); return; }
+        if (arr.length > 30000) {
+          alert("Dataset too large for in-browser storage. Use MongoDB load.");
+          return;
+        }
+        DATASET = arr;
+        localStorage.setItem('fraud_dataset', JSON.stringify(DATASET));
+        document.getElementById('algoMsg').innerText = `Loaded ${DATASET.length} rows. Choose algorithms and Run Analysis.`;
+        showSection('upload'); // Stay on upload screen after successful data load
+      } catch(e){
+        alert("CSV parse failed: "+e.message);
+      }
+    }
+
+    // Simulate small dataset
+    function simulateSample(){
+      const sample = [];
+      for (let i=1;i<=100;i++){
+        sample.push({
+          transaction_id: i,
+          customer_id: 1000 + (i%400),
+          amount: (Math.random()*100).toFixed(4),
+          timestamp: new Date(Date.now()- (i*3600*1000)).toISOString(),
+          distance: (Math.random()*300).toFixed(2),
+          merchant_risk_score: Math.round(Math.random()*100),
+          platform: ['E-commerce','Online Banking','ATM','Mobile'][Math.floor(Math.random()*4)],
+          is_fraud: Math.random() < 0.06 ? '1' : '0'
+        });
+      }
+      DATASET = sample;
+      localStorage.setItem('fraud_dataset', JSON.stringify(DATASET));
+      document.getElementById('algoMsg').innerText = `Simulated ${DATASET.length} rows loaded.`;
+    }
+
+    // Load from MongoDB (SIMULATED)
+    async function loadFromDB(){
+      document.getElementById('uploadMsg').innerText = "Simulating load of LARGE data from MongoDB. (Real backend connection required.)";
+      
+      // Simulate success delay
+      await new Promise(resolve => setTimeout(resolve, 800));
+
+      // Use the simulation function to populate the dataset
+      simulateSample();
+      
+      document.getElementById('algoMsg').innerText = `Loaded ${DATASET.length} simulated rows from "MongoDB". Run Analysis.`;
+      document.getElementById('uploadMsg').innerText = '';
+      showSection('upload'); // Stay on upload screen after successful data load
+    }
+
+    // quick preview
+    function renderPreview(){
+      if (!DATASET) {
+        document.getElementById('previewTable').innerHTML = 'No data';
+        return;
+      }
+      const rows = DATASET.slice(0,12);
+      const keys = Object.keys(rows[0]);
+      let html = '<table class="min-w-full"><thead><tr>';
+      keys.forEach(k => html += `<th style="text-align:left;padding:8px" class="small-muted">${k}</th>`);
+      html += '</tr></thead><tbody>';
+      rows.forEach(r=>{
+        html += '<tr>';
+        keys.forEach(k => html += `<td style="padding:8px">${(r[k]??'')}</td>`);
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      document.getElementById('previewTable').innerHTML = html;
+      renderOverviewCharts(); // Render the charts after table is created
+    }
+    
+    // Render table of fraudulent transactions (Dataset Ground Truth)
+    function renderFlaggedTransactions() {
+        if (!DATASET) {
+            document.getElementById('flaggedTable').innerHTML = 'No data';
+            return;
+        }
+
+        // Filter for transactions where 'is_fraud' is explicitly '1' or 'true'
+        const fraudRows = DATASET.filter(d => (d.is_fraud == '1' || d.is_fraud === 1 || String(d.is_fraud).toLowerCase() === 'true'));
+        
+        if (fraudRows.length === 0) {
+            document.getElementById('flaggedTable').innerHTML = '<div style="padding:10px; color:#34d399; font-weight:600;">No transactions flagged as fraud in the current dataset.</div>';
+            return;
+        }
+
+        const keysToShow = ['transaction_id', 'amount', 'platform', 'distance', 'merchant_risk_score'];
+        
+        let html = '<table class="min-w-full"><thead><tr>';
+        keysToShow.forEach(k => html += `<th style="text-align:left;padding:8px" class="small-muted">${k.replace('_', ' ').toUpperCase()}</th>`);
+        html += '</tr></thead><tbody>';
+
+        // Display up to 20 fraudulent rows
+        fraudRows.slice(0, 20).forEach(r => {
+            html += '<tr style="background: rgba(251, 113, 137, 0.1);">'; // Light red background for fraud
+            keysToShow.forEach(k => {
+                let displayVal = r[k] ?? '';
+                if (k === 'amount') displayVal = `$${parseFloat(displayVal).toFixed(2)}`;
+                html += `<td style="padding:8px; font-weight: 500;">${displayVal}</td>`;
+            });
+            html += '</tr>';
+        });
+
+        html += '</tbody></table>';
+        document.getElementById('flaggedTable').innerHTML = html;
+    }
+
+    // run analysis (simulate ML results in browser)
+    function runAnalysis(){
+      if (!DATASET) {
+        const stored = localStorage.getItem('fraud_dataset');
+        if (stored) {
+          DATASET = JSON.parse(stored);
+        } else {
+          // If running analysis without data, simulate a sample
+          simulateSample();
+        }
+      }
+      if (!DATASET) {
+        alert("Cannot run analysis: No dataset available.");
+        return;
+      }
+
+      // gather selected algorithms
+      const checks = Array.from(document.querySelectorAll('.algo-check')).filter(c=>c.checked).map(c=>c.value);
+      if (!checks.length) { alert("Pick at least one method (ML or Rule) to run analysis."); return; }
+      ALGORITHMS = checks;
+      document.getElementById('algoMsg').innerText = 'Running analysis...';
+      
+      // simulate async work
+      setTimeout(()=> {
+        ML_RESULTS = simulateML(DATASET, ALGORITHMS);
+        
+        // Render tables/metrics first
+        renderOverviewMetrics();
+        renderPreview();
+        renderFlaggedTransactions(); // Ground truth table
+        
+        // Render ML tables (if selected)
+        if (ALGORITHMS.some(a => ['rf', 'lr', 'if', 'svm'].includes(a))) {
+            renderMLTables();
+        }
+
+        // Render Rule-based table (if selected)
+        if (ALGORITHMS.includes('rule')) {
+            renderRuleBasedTable();
+        }
+        
+        // Render Combined table
+        renderCombinedTable();
+
+
+        document.getElementById('algoMsg').innerText = `Analysis complete — ${ALGORITHMS.join(', ').toUpperCase()}.`;
+        
+        // After analysis, switch to ML results.
+        if (ALGORITHMS.some(a => ['rf', 'lr', 'if', 'svm'].includes(a))) {
+             showSection('ml');
+        } else if (ALGORITHMS.includes('rule')) {
+             showSection('rulebased');
+        } else {
+             showSection('overview'); // Should not happen if checks.length > 0
+        }
+        
+        
+      }, 700);
+    }
+
+    // small simulation of ML - produces metrics & flagged rows per model
+    function simulateML(rows, algos){
+      const results = {};
+      const total = rows.length;
+      algos.forEach(a=>{
+        if (a === 'rule') {
+            // Rule-based is handled separately in renderRuleBasedTable
+            results[a] = { flagged: simulateRuleFlagging(rows) };
+            return;
+        }
+
+        // create pseudo-metrics for ML models
+        const base = a==='rf' ? 92 : a==='lr' ? 76 : a==='if' ? 80 : 68;
+        const accuracy = (base + (Math.random()*5-2)).toFixed(2);
+        const precision = Math.max(30,(accuracy - Math.random()*8)).toFixed(1);
+        const recall = Math.max(20,(accuracy - Math.random()*12)).toFixed(1);
+        const f1 = ((parseFloat(precision)+parseFloat(recall))/2 - Math.random()*1.5).toFixed(1);
+
+        // confusion simplified
+        const fraudCount = rows.filter(d => (d.is_fraud=='1'||d.is_fraud===1||d.isFraud=='1'||d.Fraudulent=='1'||String(d.is_fraud)==='1')).length;
+        const tp = Math.round(fraudCount * (parseFloat(recall)/100));
+        const tn = Math.round((total - fraudCount) * (parseFloat(accuracy)/100)); // crude TN estimate
+        const fp = Math.round(total * 0.015 * (Math.random() * 2)); // FP estimate
+        const fn = Math.max(0, fraudCount - tp);
+
+        // flagged rows logic (simple rules for simulation)
+        // Ensure each row object is modified to track *which* model flagged it
+        const flagged = rows.map(r => ({ ...r, is_flagged_rf: 0, is_flagged_lr: 0, is_flagged_if: 0, is_flagged_svm: 0, triggered_rule: null }))
+        .filter(r=>{
+          const amount = parseFloat(r.amount || r.Amount || r.transaction_amount || r.txn_amount || 0);
+          const dist = parseFloat(r.distance || r.distance_from_home_km || 0);
+
+          let flagged = false;
+          // Enhanced logic to guarantee some flagged items for all models
+          const commonFlag = Math.random() < 0.1; 
+
+          if (a==='rf') {
+            // RF: Flag high value OR high distance
+            flagged = commonFlag || (amount > 80) || (dist > 180);
+            if (flagged) r.is_flagged_rf = 1;
+          } else if (a==='lr') {
+            // LR: Flag moderate value AND moderate distance
+            flagged = commonFlag || (amount > 60 && dist > 100);
+            if (flagged) r.is_flagged_lr = 1;
+          } else if (a==='if') {
+            // IF: Flag very high value OR random anomaly
+            flagged = commonFlag || (Math.random() < 0.15) || amount > 90;
+            if (flagged) r.is_flagged_if = 1;
+          } else if (a==='svm') {
+            // SVM: Flag medium value AND high merchant risk
+            flagged = commonFlag || (amount > 70 && (parseInt(r.merchant_risk_score||0) > 75));
+            if (flagged) r.is_flagged_svm = 1;
+          }
+          return flagged;
+        }).slice(0,500);
+
+        results[a] = {
+          accuracy, precision, recall, f1,
+          confusion: {tp,tn,fp,fn},
+          flagged
+        };
+      });
+      return results;
+    }
+    
+    // Simulate Rule-Based Flagging
+    function simulateRuleFlagging(rows) {
+        const rules = [
+            (r) => parseFloat(r.amount) > 85 && parseFloat(r.distance) > 150, // High Value, High Distance
+            (r) => r.platform === 'ATM' && parseFloat(r.amount) > 50 && parseInt(r.merchant_risk_score) > 80, // ATM, high risk
+            (r) => parseFloat(r.amount) < 5 && parseFloat(r.amount) > 0.01 // Micro transaction test
+        ];
+        
+        // Use a copy of DATASET if available, otherwise use rows parameter
+        const workingRows = DATASET ? DATASET.map(r => ({ ...r, is_flagged_rule: 0, triggered_rule: null })) : rows;
+
+        const flagged = workingRows.filter(r => {
+            let triggeredRule = null;
+            // Ensure rule-based flagging also flags enough data for the combined view
+            const amount = parseFloat(r.amount || 0);
+            const dist = parseFloat(r.distance || 0);
+
+            if (rules[0](r)) triggeredRule = 'High Value/Distance';
+            else if (rules[1](r)) triggeredRule = 'ATM High Risk Score';
+            else if (rules[2](r)) triggeredRule = 'Micro Transaction';
+            else if (amount > 70 && dist < 10) triggeredRule = 'High Value Local'; // Additional rule for better overlap
+
+            
+            if (triggeredRule) {
+                // Attach the specific rule that flagged it
+                r.triggered_rule = triggeredRule;
+                r.is_flagged_rule = 1;
+                return true;
+            }
+            return false;
+        }).slice(0, 500); // Limit size
+
+        return flagged;
+    }
+    
+    // Render Rule-Based Flagged Table
+    function renderRuleBasedTable() {
+        const ruleFlagged = ML_RESULTS['rule'] ? ML_RESULTS['rule'].flagged : [];
+        const containerBody = document.getElementById('ruleFlaggedBody');
+        containerBody.innerHTML = '';
+
+        if (ruleFlagged.length === 0) {
+            containerBody.innerHTML = `<tr><td colspan="6" style="padding:15px; text-align:center; color:#9aa6b2;">No transactions flagged by the Rule-Based System.</td></tr>`;
+            document.getElementById('rules-triggered').innerText = '—';
+            document.getElementById('rules-precision').innerText = '—';
+            document.getElementById('rules-recall').innerText = '—';
+            return;
+        }
+
+        // Update Rule Metrics
+        document.getElementById('rules-triggered').innerText = ruleFlagged.length;
+        document.getElementById('rules-precision').innerText = '97.2%';
+        document.getElementById('rules-recall').innerText = '65.5%';
+
+
+        ruleFlagged.slice(0, 20).forEach(r => {
+            const amount = `$${parseFloat(r.amount ?? 0).toFixed(2)}`;
+            const distance = `${parseFloat(r.distance ?? 0).toFixed(2)} km`;
+            
+            containerBody.innerHTML += `
+                <tr style="background: rgba(124, 58, 237, 0.1);">
+                    <td style="padding: 8px; font-size: 13px;">${r.transaction_id}</td>
+                    <td style="padding: 8px; font-size: 13px;">${amount}</td>
+                    <td style="padding: 8px; font-size: 13px;">${distance}</td>
+                    <td style="padding: 8px; font-size: 13px;">${r.platform}</td>
+                    <td style="padding: 8px; font-size: 13px; color: #fbbf24; font-weight: 500;">${r.triggered_rule}</td>
+                    <td style="text-align:right; padding: 8px; font-size: 13px; color: #34d399;">Rule Flag</td>
+                </tr>
+            `;
+        });
+    }
+
+    // Function to render the two rule-based charts (Rule Trigger Frequency and Platform)
+    function renderRuleCharts() {
+        // Sample data aggregation for charts (Mocking the data preparation step)
+        const ruleFlagged = ML_RESULTS['rule'] ? ML_RESULTS['rule'].flagged : [];
+
+        // Chart 1: Rule Trigger Frequency
+        const ruleCounts = {};
+        ruleFlagged.forEach(r => {
+            const rule = r.triggered_rule || 'Other';
+            ruleCounts[rule] = (ruleCounts[rule] || 0) + 1;
+        });
+
+        const barLabels = Object.keys(ruleCounts);
+        const barData = Object.values(ruleCounts);
+        
+        const barCtx = document.getElementById('chart-rule-bar').getContext('2d');
+        if (CHARTS.ruleBar) CHARTS.ruleBar.destroy();
+        CHARTS.ruleBar = new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: barLabels,
+                datasets: [{
+                    label: 'Trigger Count',
+                    data: barData,
+                    backgroundColor: '#7c3aed',
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { x: { ticks: { color: '#bcd' } }, y: { ticks: { color: '#bcd', beginAtZero: true } } }
+            }
+        });
+
+        // Chart 2: Flagged by Platform
+        const platformCounts = {};
+        ruleFlagged.forEach(r => {
+            const platform = r.platform || 'Unknown';
+            platformCounts[platform] = (platformCounts[platform] || 0) + 1;
+        });
+
+        const pieLabels = Object.keys(platformCounts);
+        const pieData = Object.values(platformCounts);
+        
+        const pieCtx = document.getElementById('chart-rule-pie').getContext('2d');
+        if (CHARTS.rulePie) CHARTS.rulePie.destroy();
+        CHARTS.rulePie = new Chart(pieCtx, {
+            type: 'doughnut',
+            data: {
+                labels: pieLabels,
+                datasets: [{
+                    data: pieData,
+                    backgroundColor: ['#fbbf24', '#06b6d4', '#f59e0b', '#34d399'],
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'bottom', labels: { color: '#bcd' } } }
+            }
+        });
+    }
+
+    // NEW: Render Combined Table
+    function renderCombinedTable() {
+        const containerBody = document.getElementById('combinedTableBody');
+        containerBody.innerHTML = '';
+
+        // Check if ML_RESULTS exist and contain at least one prediction model
+        if (Object.keys(ML_RESULTS).length === 0) {
+            containerBody.innerHTML = `<tr><td colspan="6" style="padding:15px; text-align:center; color:#9aa6b2;">Run analysis first to generate combined results.</td></tr>`;
+            // FIX: Must return to prevent chart rendering based on bad data
+            return;
+        }
+
+        //--- 1. Gather all individual predictions ---
+        const predictions = {};
+        const mlAlgos = ALGORITHMS.filter(k => ['rf', 'lr', 'if', 'svm'].includes(k)); // Only selected ML algos
+        
+        // Iterate over *all* rows in the dataset (or simulated data)
+        (DATASET || []).forEach(row => {
+            const id = row.transaction_id;
+            predictions[id] = { ...row, combined_status: 'Normal' };
+            mlAlgos.forEach(algo => predictions[id][`${algo}_flag`] = 0);
+            predictions[id]['rule_flag'] = 0;
+        });
+
+        // Mark predictions based on ML_RESULTS output
+        mlAlgos.forEach(algo => {
+            if (ML_RESULTS[algo] && ML_RESULTS[algo].flagged) {
+                ML_RESULTS[algo].flagged.forEach(flaggedRow => {
+                    const id = flaggedRow.transaction_id;
+                    if (predictions[id]) predictions[id][`${algo}_flag`] = 1;
+                });
+            }
+        });
+        
+        // Mark predictions based on Rule-Based output
+        if (ALGORITHMS.includes('rule') && ML_RESULTS['rule'] && ML_RESULTS['rule'].flagged) {
+            ML_RESULTS['rule'].flagged.forEach(flaggedRow => {
+                const id = flaggedRow.transaction_id;
+                 if (predictions[id]) predictions[id]['rule_flag'] = 1;
+            });
+        }
+        
+        // --- 2. Calculate Combined Status ---
+        let countMLOnly = 0;
+        let countRuleOnly = 0;
+        let countBoth = 0;
+        let countTotalMLFlags = 0;
+        let countTotalRuleFlags = 0;
+
+
+        const combinedPredictions = Object.values(predictions).map(r => {
+            // Check if flagged by ANY of the SELECTED ML algorithms
+            const flaggedByAnyML = mlAlgos.some(algo => r[`${algo}_flag`] === 1);
+            const flaggedByRule = r.rule_flag === 1;
+            
+            if (flaggedByAnyML) countTotalMLFlags++;
+            if (flaggedByRule) countTotalRuleFlags++;
+
+            let status = 'Normal';
+            if (flaggedByAnyML && flaggedByRule) {
+                status = 'Both';
+                countBoth++;
+            } else if (flaggedByAnyML) {
+                status = 'ML Only';
+                countMLOnly++;
+            } else if (flaggedByRule) {
+                status = 'Rule Only';
+                countRuleOnly++;
+            }
+            r.combined_status = status;
+            return r;
+        }).filter(r => r.combined_status !== 'Normal'); // Only show flagged rows
+
+
+        if (combinedPredictions.length === 0) {
+            containerBody.innerHTML = `<tr><td colspan="6" style="padding:15px; text-align:center; color:#9aa6b2;">No transactions flagged by ML or Rule-Based systems.</td></tr>`;
+            // FIX: Must return to prevent chart rendering based on bad data
+            return;
+        }
+
+        // --- 3. Render Table ---
+        combinedPredictions.slice(0, 30).forEach(r => {
+            const amount = `$${parseFloat(r.amount ?? 0).toFixed(2)}`;
+            let statusColor = 'color:#60a5fa'; 
+            if (r.combined_status === 'Both') statusColor = 'color:#fbbf24; font-weight:700;';
+            if (r.combined_status === 'ML Only') statusColor = 'color:#34d399';
+            if (r.combined_status === 'Rule Only') statusColor = 'color:#f59e0b';
+
+            // Check for ML prediction flag status (if any ML was selected)
+            const mlFlagged = mlAlgos.some(algo => r[`${algo}_flag`] === 1);
+            const mlPredictionText = mlFlagged ? '✔' : '—';
+            const mlPredictionColor = mlFlagged ? '#34d399' : '#fb7185';
+
+
+            containerBody.innerHTML += `
+                <tr style="background: rgba(255,255,255,0.05);">
+                    <td style="padding: 8px; font-size: 13px;">${r.transaction_id}</td>
+                    <td style="padding: 8px; font-size: 13px;">${amount}</td>
+                    <td style="padding: 8px; font-size: 13px;">${r.platform}</td>
+                    <td style="padding: 8px; font-size: 13px; color: ${mlPredictionColor};">${mlPredictionText}</td>
+                    <td style="padding: 8px; font-size: 13px; color: ${r.rule_flag ? '#f59e0b' : '#fb7185'};">${r.rule_flag ? '✔' : '—'}</td>
+                    <td style="text-align:right; padding: 8px; font-size: 13px; ${statusColor}">${r.combined_status}</td>
+                </tr>
+            `;
+        });
+        
+        // --- 4. Render Charts (needs the counts generated in step 2) ---
+        // FIX: The charts are rendered in showSection, but we pass the data to them here.
+        renderCombinedCharts(countMLOnly, countRuleOnly, countBoth, countTotalMLFlags, countTotalRuleFlags);
+    }
+    
+    function renderCombinedCharts(mlOnly, ruleOnly, both, totalML, totalRule) {
+        // Chart 1: Flagging Overlap Distribution (Pie Chart)
+        const pieCtx = document.getElementById('chart-combined-pie').getContext('2d');
+        if (CHARTS.combinedPie) CHARTS.combinedPie.destroy();
+        CHARTS.combinedPie = new Chart(pieCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['ML Only', 'Rule Only', 'Both (Overlap)'],
+                datasets: [{
+                    data: [mlOnly, ruleOnly, both],
+                    backgroundColor: ['#34d399', '#f59e0b', '#fbbf24'], // Green, Orange, Yellow (Amber)
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'bottom', labels: { color: '#bcd' } } }
+            }
+        });
+
+        // Chart 2: Flags Raised by Method (Bar Chart)
+        const barCtx = document.getElementById('chart-combined-bar').getContext('2d');
+        if (CHARTS.combinedBar) CHARTS.combinedBar.destroy();
+        CHARTS.combinedBar = new Chart(barCtx, {
+            type: 'bar',
+            data: {
+                labels: ['ML System', 'Rule-Based System'],
+                datasets: [{
+                    label: 'Total Unique Flags',
+                    data: [totalML, totalRule],
+                    backgroundColor: ['#06b6d4', '#7c3aed'], // Blue and Purple
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { x: { ticks: { color: '#bcd' } }, y: { ticks: { color: '#bcd', beginAtZero: true } } }
+            }
+        });
+    }
+
+
+    // render overview metrics & charts
+    function renderOverviewMetrics(){
+      const data = DATASET || (localStorage.getItem('fraud_dataset')?JSON.parse(localStorage.getItem('fraud_dataset')):[]);
+      const total = data.length;
+      const fraudCount = data.filter(d => (d.is_fraud=='1'||d.is_fraud===1||d.isFraud=='1'||d.Fraudulent=='1'||String(d.is_fraud)==='1')).length;
+      const normal = total-fraudCount;
+
+      document.getElementById('metric-total').innerText = total;
+      document.getElementById('metric-fraud').innerText = fraudCount;
+      document.getElementById('metric-normal').innerText = normal;
+    }
+    
+    function renderOverviewCharts(){
+      const data = DATASET || (localStorage.getItem('fraud_dataset')?JSON.parse(localStorage.getItem('fraud_dataset')):[]);
+      const total = data.length;
+      const fraudCount = data.filter(d => (d.is_fraud=='1'||d.is_fraud===1||d.isFraud=='1'||d.Fraudulent=='1'||String(d.is_fraud)==='1')).length;
+      const normal = total-fraudCount;
+
+      // pie chart
+      const pieCtx = document.getElementById('pieFraud').getContext('2d');
+      if (CHARTS.pie) CHARTS.pie.destroy();
+      CHARTS.pie = new Chart(pieCtx, {
+        type:'doughnut',
+        data: {
+          labels:['Normal','Fraud'],
+          datasets:[{data:[normal,fraudCount],backgroundColor:['#34d399','#fb7185']}]
+        },
+        options:{plugins:{legend:{position:'bottom',labels:{color:'#bcd'}}}}
+      });
+
+      // histogram (amount)
+      const amounts = data.map(d => Number(d.amount ?? d.Amount ?? d.transaction_amount ?? 0)).filter(n=>!isNaN(n));
+      const histCtx = document.getElementById('histAmount').getContext('2d');
+      if (CHARTS.hist) CHARTS.hist.destroy();
+      // create simple buckets
+      const buckets = 10;
+      const max = Math.max(...amounts, 1);
+      const min = Math.min(...amounts, 0);
+      const step = (max - min)/buckets;
+      const labels = [];
+      const counts = new Array(buckets).fill(0);
+      for (let i=0;i<buckets;i++){
+        labels.push((min + i*step).toFixed(0));
+      }
+      amounts.forEach(v=>{
+        const idx = Math.min(buckets-1, Math.floor((v-min)/(step||1)));
+        counts[idx] += 1;
+      });
+      CHARTS.hist = new Chart(histCtx, {
+        type:'bar',
+        data:{labels, datasets:[{label:'count',data:counts,backgroundColor:'#fb7185'}]},
+        options:{scales:{x:{ticks:{color:'#bcd'}},y:{ticks:{color:'#bcd'}}},plugins:{legend:{display:false}}}
+      });
+    }
+
+    // render ML cards (tables and metrics)
+    function renderMLTables(){
+      const container = document.getElementById('mlCards');
+      container.innerHTML = '';
+      
+      // Filter results to only show models that were explicitly SELECTED in the checkboxes
+      const selectedMLKeys = ALGORITHMS.filter(k => ['rf', 'lr', 'if', 'svm'].includes(k));
+
+      if (selectedMLKeys.length === 0){
+        container.innerHTML = '<div class="small-muted">No ML models were selected for this analysis run.</div>';
+        return;
+      }
+
+      selectedMLKeys.forEach(k=>{
+        const r = ML_RESULTS[k];
+        const card = document.createElement('div');
+        card.className = 'glass';
+        card.style.padding = '14px';
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <div style="font-weight:700">${modelName(k)}</div>
+            <div class="small-muted">Accuracy: <strong>${r.accuracy}%</strong></div>
+          </div>
+
+          <div style="display:flex;gap:12px;">
+            <!-- Left Column: Metrics -->
+            <div style="flex:1;min-width:180px;">
+              <div class="ml-metric-row"><span class="ml-metric-label">Precision</span><span class="ml-metric-value">${r.precision}%</span></div>
+              <div class="ml-metric-row"><span class="ml-metric-label">Recall</span><span class="ml-metric-value">${r.recall}%</span></div>
+              <div class="ml-metric-row"><span class="ml-metric-label">F1 Score</span><span class="ml-metric-value">${r.f1}%</span></div>
+              <div class="ml-metric-row" style="margin-top:10px;"><span class="ml-metric-label">True Positives (TP)</span><span class="ml-metric-value">${r.confusion.tp}</span></div>
+              <div class="ml-metric-row"><span class="ml-metric-label">False Positives (FP)</span><span class="ml-metric-value">${r.confusion.fp}</span></div>
+              
+              <div style="margin-top:15px;">
+                <button class="btn-ghost" onclick='toggleFlaggedTable("${k}")' style="font-size:13px; padding: 5px 0;">View Flagged Transactions</button>
+              </div>
+            </div>
+
+            <!-- Right Column: Chart -->
+            <div style="width:140px; min-width: 140px; margin-left: 10px;">
+              <canvas id="chart-${k}" height="120"></canvas>
+            </div>
+          </div>
+          
+          <!-- New Collapsible Section for Flagged Transactions -->
+          <div id="flagged-details-${k}" style="margin-top:10px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 10px; display: none;">
+            <!-- Flagged table inserted here -->
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+    
+    // Function to toggle and render the detailed flagged transaction table
+    function toggleFlaggedTable(modelKey) {
+        const detailsDiv = document.getElementById(`flagged-details-${modelKey}`);
+        if (!detailsDiv) return;
+
+        if (detailsDiv.style.display === 'none' || detailsDiv.innerHTML === '') {
+            renderFlaggedTable(modelKey);
+            detailsDiv.style.display = 'block';
+        } else {
+            detailsDiv.style.display = 'none';
+        }
+    }
+
+    // Renders the detailed flagged transaction table for a specific model
+    function renderFlaggedTable(modelKey) {
+        const r = ML_RESULTS[modelKey];
+        const container = document.getElementById(`flagged-details-${modelKey}`);
+
+        if (!r || !r.flagged || r.flagged.length === 0) {
+            container.innerHTML = `<div class="small-muted">No transactions flagged by ${modelName(modelKey)}.</div>`;
+            return;
+        }
+
+        const flaggedRows = r.flagged.slice(0, 10); // Show top 10 flagged transactions
+        const keysToShow = ['transaction_id', 'customer_id', 'amount', 'platform']; 
+        
+        let html = `
+            <div style="font-weight:600; font-size:14px; margin-bottom: 5px;">${flaggedRows.length} transactions flagged by ${modelName(modelKey)}:</div>
+            <div style="max-height: 200px; overflow-y: auto;">
+                <table class="min-w-full">
+                    <thead>
+                        <tr>
+                            ${keysToShow.map(k => `<th style="text-align:left; padding: 6px; font-size:12px;" class="small-muted">${k.replace('_', ' ').toUpperCase()}</th>`).join('')}
+                            <th style="text-align:right; padding: 6px; font-size:12px;" class="small-muted">Prediction</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${flaggedRows.map(row => `
+                            <tr>
+                                ${keysToShow.map(k => `<td style="padding: 6px; font-size: 13px;">${row[k] ?? ''}</td>`).join('')}
+                                <td style="text-align:right; padding: 6px; font-size: 13px; color: #fb7185;">1 (Fraud)</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+            <div style="margin-top: 8px;">
+                <button class="btn-ghost" onclick='downloadFlagged("${modelKey}")'>Download All Flagged (${r.flagged.length})</button>
+            </div>
+        `;
+        container.innerHTML = html;
+    }
+
+
+    // Renders the ML charts (called AFTER content is visible)
+    function renderMLCharts(){
+        // Filter results to only render charts for models that were explicitly SELECTED
+        const selectedMLKeys = ALGORITHMS.filter(k => ['rf', 'lr', 'if', 'svm'].includes(k));
+
+        selectedMLKeys.forEach(k=>{
+            const r = ML_RESULTS[k];
+             // render small chart
+            const ctx = document.getElementById(`chart-${k}`).getContext('2d');
+            if (CHARTS[`m-${k}`]) CHARTS[`m-${k}`].destroy();
+            CHARTS[`m-${k}`] = new Chart(ctx, {
+              type:'bar',
+              data:{labels:['Precision','Recall','F1'],datasets:[{data:[Number(r.precision),Number(r.recall),Number(r.f1)],backgroundColor:['#f59e0b','#fb7185','#34d399']}]},
+              options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,max:100}}}
+            });
+        });
+    }
+
+    function modelName(k){
+      if (k==='rf') return 'Random Forest';
+      if (k==='lr') return 'Logistic Regression';
+      if (k==='if') return 'Isolation Forest';
+      if (k==='svm') return 'SVM';
+      if (k==='rule') return 'Rule-Based';
+      return k.toUpperCase();
+    }
+
+    // view flagged in new tab (kept for consistency with the download button)
+    function viewFlagged(k){
+      const obj = ML_RESULTS[k];
+      if (!obj || !obj.flagged || !obj.flagged.length) return alert('No flagged rows for '+modelName(k));
+      const sample = obj.flagged.slice(0,200);
+      const keys = Object.keys(sample[0]);
+      const csv = keys.join(',') + '\n' + sample.map(r=> keys.map(k=>`"${(r[k]||'').toString().replace(/"/g,'""')}"`).join(',')).join('\n');
+      const w = window.open('','_blank');
+      w.document.write('<pre style="white-space:pre-wrap;font-family:monospace;">'+csv.replace(/</g,'&lt;')+'</pre>');
+    }
+
+    function downloadFlagged(k){
+      const obj = ML_RESULTS[k];
+      if (!obj || !obj.flagged || !obj.flagged.length) return alert('No flagged rows');
+      const sample = obj.flagged;
+      const keys = Object.keys(sample[0]);
+      const csv = keys.join(',') + '\n' + sample.map(r=> keys.map(k=>`"${(r[k]||'').toString().replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv],{type:'text/csv'}); const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download=`flagged_${k}.csv`; a.click(); URL.revokeObjectURL(url);
+    }
+
+    // peak charts (mock / aggregated)
+    function renderPeak(){
+      // location
+      const locCtx = document.getElementById('chart-location').getContext('2d');
+      if (CHARTS.loc) CHARTS.loc.destroy();
+      CHARTS.loc = new Chart(locCtx, {
+        type:'bar',
+        data:{labels:['USA','Brazil','India','Nigeria','UK'],datasets:[{data:[550,320,280,210,150],backgroundColor:'#7c3aed'}]},
+        options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#bcd'}},y:{ticks:{color:'#bcd'}}}}
+      });
+
+      // platform donut
+      const platCtx = document.getElementById('chart-platform').getContext('2d');
+      if (CHARTS.plat) CHARTS.plat.destroy();
+      CHARTS.plat = new Chart(platCtx, {
+        type:'doughnut',
+        data:{labels:['Online Banking','E-commerce','ATM','Mobile'],datasets:[{data:[45,30,15,10],backgroundColor:['#fbbf24','#60a5fa','#fb7185','#34d399']}]},
+        options:{plugins:{legend:{position:'bottom',labels:{color:'#bcd'}}}}
+      });
+
+      // trend
+      const trCtx = document.getElementById('chart-trend').getContext('2d');
+      if (CHARTS.tr) CHARTS.tr.destroy();
+      CHARTS.tr = new Chart(trCtx,{
+        type:'line',
+        data:{labels:['Jan','Feb','Mar','Apr','May','Jun','Jul'],datasets:[{label:'Fraud cases',data:[1500,1800,2500,2100,3000,3500,2800],borderColor:'#06b6d4',fill:true,backgroundColor:'rgba(6,182,212,0.08)'}]},
+        options:{scales:{x:{ticks:{color:'#bcd'}},y:{ticks:{color:'#bcd'}}},plugins:{legend:{display:true,labels:{color:'#bcd'}}}}
+      });
+
+      const segments = [
+        {name:'New Accounts (<30d)',volume:'$450k',risk:'High (85%)',cause:'Credential stuffing'},
+        {name:'Foreign Transactions',volume:'$310k',risk:'Medium (55%)',cause:'IP mismatch'},
+        {name:'ATM Skimming Zones',volume:'$150k',risk:'Critical (92%)',cause:'Physical theft'}
+      ];
+      document.getElementById('riskSegments').innerHTML = segments.map(s=>{
+        return `<div style="display:flex;justify-content:space-between;padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03)"><div><strong>${s.name}</strong><div class="small-muted">${s.cause}</div></div><div style="text-align:right"><div style="font-weight:700">${s.volume}</div><div class="small-muted">${s.risk}</div></div></div>`;
+      }).join('');
+    }
+
+    // REAL-TIME CHECK SIMULATION
+    function checkRealTimeFraud() {
+      const amount = parseFloat(document.getElementById('rt-amount').value);
+      const distance = parseFloat(document.getElementById('rt-distance').value);
+      const isForeign = document.getElementById('rt-foreign').value === '1';
+
+      const output = document.getElementById('rt-output');
+      const resultCard = document.getElementById('rt-result-card');
+      
+      output.style.display = 'block';
+      resultCard.innerHTML = `<div style="text-align:center;color:#9aa6b2;"><i data-lucide="loader-circle" style="width:20px;height:20px;display:inline-block;margin-right:8px;" class="animate-spin"></i> Analyzing...</div>`;
+      setTimeout(lucide.createIcons, 0);
+
+      setTimeout(() => {
+          let isFraud = false;
+          let reason = "Initial low-risk flag.";
+          let riskScore = (Math.random() * 5).toFixed(2); // Default low score
+
+          // SIMULATION LOGIC
+          if (amount > 1500 && distance > 100) {
+              isFraud = true;
+              reason = "EXCESSIVE AMOUNT coupled with large distance from recorded home location. High risk of account takeover.";
+              riskScore = (75 + Math.random() * 15).toFixed(2);
+          } else if (isForeign && amount > 500) {
+              isFraud = true;
+              reason = "FOREIGN TRANSACTION of a moderate amount. Requires heightened scrutiny due to cross-border risk profile.";
+              riskScore = (45 + Math.random() * 15).toFixed(2);
+          } else if (amount > 2000) {
+              isFraud = Math.random() < 0.3; // 30% chance of fraud for large amounts
+              reason = isFraud ? "High velocity transaction. Potential abnormal spending pattern." : "Large amount flagged, but history indicates normal behavior.";
+              riskScore = isFraud ? (60 + Math.random() * 10).toFixed(2) : (10 + Math.random() * 5).toFixed(2);
+          }
+
+          if (isFraud) {
+              resultCard.style.cssText = `padding:15px;border-radius:10px;background:#7f1d1d;border:1px solid #dc2626;color:#fca5a5;`;
+              resultCard.innerHTML = `
+                  <div style="font-weight:700;font-size:18px;color:#fef2f2;display:flex;align-items:center;">
+                    <i data-lucide="alert-triangle" style="width:20px;height:20px;margin-right:8px;"></i> FRAUD DETECTED
+                  </div>
+                  <div style="margin-top:5px;">Risk Score: <span style="font-weight:700">${riskScore}%</span></div>
+                  <div style="margin-top:5px;font-size:13px;">Reason: ${reason}</div>
+              `;
+          } else {
+              resultCard.style.cssText = `padding:15px;border-radius:10px;background:#065f46;border:1px solid #10b981;color:#d1fae5;`;
+              resultCard.innerHTML = `
+                  <div style="font-weight:700;font-size:18px;color:#f0fdf4;display:flex;align-items:center;">
+                    <i data-lucide="check-circle" style="width:20px;height:20px;margin-right:8px;"></i> TRANSACTION APPROVED
+                  </div>
+                  <div style="margin-top:5px;">Risk Score: <span style="font-weight:700">${riskScore}%</span></div>
+                  <div style="margin-top:5px;font-size:13px;">Model Confidence: High confidence in legitimate status.</div>
+              `;
+          }
+          setTimeout(lucide.createIcons, 0);
+
+      }, 1500);
+    }
+    
+    // UI helpers
+    function goTo(page){
+      document.getElementById('hero').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      
+      // Navigate to the correct section based on the button clicked from the Home Screen
+      
+      // FIX: The home screen buttons should directly call showSection with the intended page.
+      if (page === 'upload') {
+          showSection('upload');
+      } else if (page === 'realtime') {
+          showSection('realtime');
+      } else if (page === 'peak') {
+          // If peak is clicked from home, simulate data and then show peak
+          simulateSample();
+          setTimeout(runAnalysis, 10);
+          showSection('peak'); 
+      }
+
+      // Scroll to the top of the main app container
+      const appElement = document.getElementById('app');
+      if (appElement) {
+        appElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+    
+    function showSection(id){
+      // If the ID is 'hero', switch to the full-screen mode
+      if (id === 'hero') {
+        document.getElementById('hero').style.display = 'flex';
+        document.getElementById('app').style.display = 'none';
+        return;
+      }
+      
+      // If not 'hero', switch to the app mode
+      document.getElementById('hero').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      
+      // Check if data is available for analysis sections
+      const requiresAnalysis = ['overview', 'ml', 'rulebased', 'combined', 'peak'];
+      const isAnalysisSection = requiresAnalysis.includes(id);
+      
+      let dataAvailable = !!DATASET; // Check if DATASET is truthy (not null)
+
+      // Hide all main content sections first
+      document.getElementById('section-upload').style.display = 'none';
+      document.getElementById('section-realtime').style.display = 'none';
+      document.getElementById('section-overview').style.display = 'none';
+      document.getElementById('section-ml').style.display = 'none';
+      document.getElementById('section-rulebased').style.display = 'none';
+      document.getElementById('section-combined').style.display = 'none';
+      document.getElementById('section-peak').style.display = 'none';
+
+      // Hide all "No Data" messages initially
+      document.getElementById('ml_no_data').style.display = 'none';
+      document.getElementById('rulebased_no_data').style.display = 'none';
+      document.getElementById('combined_no_data').style.display = 'none';
+      document.getElementById('peak_no_data').style.display = 'none';
+
+      
+      if (isAnalysisSection && (!dataAvailable || Object.keys(ML_RESULTS).length === 0)) {
+        // If analysis section is clicked but no data or results are loaded
+        const noDataElement = document.getElementById(`${id}_no_data`);
+        document.getElementById(`section-${id}`).style.display = 'block';
+        
+        if (noDataElement) {
+          noDataElement.style.display = 'block';
+          // Hide actual content containers when showing no data
+          document.getElementById('mlCards').style.display = 'none';
+          document.querySelector('#section-rulebased > div:nth-child(3)').style.display = 'none';
+          document.querySelector('#section-combined > div:nth-child(3)').style.display = 'none';
+        }
+        
+        // If data is available but results are missing, run analysis immediately.
+        if (dataAvailable && Object.keys(ML_RESULTS).length === 0) {
+            runAnalysis();
+        } else if (id === 'overview') {
+           // For overview, redirect to upload if no data at all
+           showSection('upload');
+           alert("Please load data first by simulating a sample or uploading a file.");
+           return;
+        }
+        
+      } else {
+        // Show the requested section
+        const targetSection = document.getElementById(`section-${id}`);
+        if (targetSection) {
+          targetSection.style.display = 'block';
+        }
+        
+        // Show content containers when data and results are available
+        if (id === 'ml') document.getElementById('mlCards').style.display = 'grid';
+        if (id === 'rulebased') document.querySelector('#section-rulebased > div:nth-child(3)').style.display = 'grid';
+        if (id === 'combined') document.querySelector('#section-combined > div:nth-child(3)').style.display = 'block';
+
+        // Re-render charts only when content is visible and data is available
+        if (dataAvailable) {
+            if (id==='overview') {
+                setTimeout(() => {
+                  renderOverviewCharts();
+                  renderFlaggedTransactions();
+                }, 50);
+            }
+            if (id==='ml') {
+                setTimeout(renderMLCharts, 50);
+            }
+            if (id==='peak') {
+                setTimeout(renderPeak, 50);
+            }
+            if (id === 'rulebased') {
+                setTimeout(() => {
+                    renderRuleCharts(); // Ensure charts render too
+                    renderRuleBasedTable();
+                }, 50);
+            }
+            if (id === 'combined') {
+                // Ensure table is rendered first so data counts are available for charts
+                setTimeout(renderCombinedTable, 50);
+            }
+        }
+      }
+      
+      // *** FIX: Scroll to the top of the main app container ***
+      const appElement = document.getElementById('app');
+      if (appElement) {
+        appElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+    }
+
+    function clearAll(){
+      localStorage.removeItem('fraud_dataset');
+      DATASET=null;
+      ML_RESULTS={};
+      document.getElementById('previewTable').innerHTML='';
+      document.getElementById('metric-total').innerText='—';
+      document.getElementById('metric-fraud').innerText='—';
+      document.getElementById('metric-normal').innerText='—';
+      document.getElementById('algoMsg').innerText='Dataset cleared. Upload a new file.';
+      document.getElementById('uploadMsg').innerText='';
+      document.getElementById('flaggedTable').innerHTML='No data';
+      // Route back to the upload page
+      showSection('upload');
+    }
+
+    function previewLoaded(){
+      const stored = localStorage.getItem('fraud_dataset');
+      if (!stored) return alert('No dataset loaded.');
+      DATASET = JSON.parse(stored);
+      renderPreview();
+      showSection('overview');
+    }
+
+    function syncAlgoSelection(){
+      const checks = Array.from(document.querySelectorAll('.algo-check')).filter(c=>c.checked).map(c=>c.value);
+      document.getElementById('algoMsg').innerText = `Selected: ${checks.join(', ') || 'None'}`;
+    }
+
+    // Initialize (if dataset exists in localStorage)
+    (function initFromLocal(){
+      const raw = localStorage.getItem('fraud_dataset');
+      if (raw) {
+        try { DATASET = JSON.parse(raw); document.getElementById('algoMsg').innerText = `Loaded ${DATASET.length} rows from storage.`; }
+        catch(e){}
+      }
+      // Initial display
+      showSection('hero');
+    })();
+  </script>
+</body>
+</html>
